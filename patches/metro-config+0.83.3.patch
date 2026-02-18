@@ -1,0 +1,19 @@
+diff --git a/src/loadConfig.js b/src/loadConfig.js
+index 1234567..abcdefg 100644
+--- a/src/loadConfig.js
++++ b/src/loadConfig.js
+@@ -176,10 +176,10 @@ function mergeConfigAsync(base, ...configs) {
+ }
+ function mergeConfig(base, ...configs) {
+   let currentConfig = typeof base === "function" ? base() : base;
+-  const reversedConfigs = configs.toReversed();
++  const reversedConfigs = Array.isArray(configs) ? [...configs].reverse() : [];
+   let next;
+   while ((next = reversedConfigs.pop())) {
+     const nextConfig = typeof next === "function" ? next(currentConfig) : next;
+     if (nextConfig instanceof Promise) {
+-      return mergeConfigAsync(nextConfig, reversedConfigs.toReversed());
++      return mergeConfigAsync(nextConfig, [...reversedConfigs].reverse());
+     }
+     currentConfig = mergeConfigObjects(currentConfig, nextConfig);
+   }
