@@ -1,6 +1,8 @@
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Platform } from 'react-native';
+import { useState } from 'react';
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Platform, ActivityIndicator, Alert } from 'react-native';
 import { Link, useRouter } from 'expo-router';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
+import * as DocumentPicker from 'expo-document-picker';
 import { AppHeader } from '@/components/AppHeader';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,6 +15,29 @@ const RECENT_ITEMS = [
 export default function DashboardScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const [isPicking, setIsPicking] = useState(false);
+
+  const handleImportFile = async () => {
+    try {
+      setIsPicking(true);
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ['image/*', 'application/pdf'],
+        copyToCacheDirectory: true,
+        multiple: false,
+      });
+      if (!result.canceled && result.assets[0]) {
+        const { uri, name } = result.assets[0];
+        router.push({
+          pathname: '/document-details',
+          params: { uri, title: name || 'Documento importado' },
+        });
+      }
+    } catch (e) {
+      Alert.alert('Erro', 'Não foi possível selecionar o arquivo. Tente novamente.');
+    } finally {
+      setIsPicking(false);
+    }
+  };
 
   return (
     <View style={styles.container}>
@@ -37,9 +62,18 @@ export default function DashboardScreen() {
             <Text style={styles.heroTitle}>Novo{'\n'}Scanner</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.heroCardSecondary} activeOpacity={0.9}>
+          <TouchableOpacity
+            style={styles.heroCardSecondary}
+            activeOpacity={0.9}
+            onPress={handleImportFile}
+            disabled={isPicking}
+          >
             <View style={[styles.heroIconWrap, styles.heroIconOrange]}>
-              <FontAwesome name="cloud-upload" size={24} color="#ea580c" />
+              {isPicking ? (
+                <ActivityIndicator size="small" color="#ea580c" />
+              ) : (
+                <FontAwesome name="cloud-upload" size={24} color="#ea580c" />
+              )}
             </View>
             <Text style={styles.heroLabelSecondary}>Galeria</Text>
             <Text style={styles.heroTitleSecondary}>Importar{'\n'}Arquivo</Text>

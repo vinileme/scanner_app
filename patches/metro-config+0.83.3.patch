@@ -1,19 +1,19 @@
-diff --git a/src/loadConfig.js b/src/loadConfig.js
-index 1234567..abcdefg 100644
---- a/src/loadConfig.js
-+++ b/src/loadConfig.js
-@@ -176,10 +176,10 @@ function mergeConfigAsync(base, ...configs) {
+diff --git a/node_modules/metro-config/src/loadConfig.js b/node_modules/metro-config/src/loadConfig.js
+index 0000000..1111111 100644
+--- a/node_modules/metro-config/src/loadConfig.js
++++ b/node_modules/metro-config/src/loadConfig.js
+@@ -176,11 +176,11 @@ function _interopRequireDefault(e) {
  }
  function mergeConfig(base, ...configs) {
    let currentConfig = typeof base === "function" ? base() : base;
 -  const reversedConfigs = configs.toReversed();
-+  const reversedConfigs = Array.isArray(configs) ? [...configs].reverse() : [];
++  const reversedConfigs = [...configs].reverse();
    let next;
    while ((next = reversedConfigs.pop())) {
      const nextConfig = typeof next === "function" ? next(currentConfig) : next;
      if (nextConfig instanceof Promise) {
 -      return mergeConfigAsync(nextConfig, reversedConfigs.toReversed());
-+      return mergeConfigAsync(nextConfig, [...reversedConfigs].reverse());
++      return mergeConfigAsync(nextConfig, reversedConfigs.slice().reverse());
      }
      currentConfig = mergeConfigObjects(currentConfig, nextConfig);
    }

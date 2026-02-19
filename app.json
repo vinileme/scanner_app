@@ -30,7 +30,20 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "O $(PRODUCT_NAME) precisa da câmera para escanear documentos.",
+          "microphonePermission": "O $(PRODUCT_NAME) precisa do microfone para gravar vídeos."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O $(PRODUCT_NAME) precisa acessar suas fotos para importar imagens e documentos."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

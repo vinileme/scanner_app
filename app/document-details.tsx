@@ -1,13 +1,22 @@
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Platform, Image } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 
+const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.heic'];
+function isImageUri(title?: string): boolean {
+  if (!title) return true;
+  const lower = title.toLowerCase();
+  return IMAGE_EXTENSIONS.some((ext) => lower.endsWith(ext)) || !lower.endsWith('.pdf');
+}
+
 export default function DocumentDetailsScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ title?: string }>();
+  const params = useLocalSearchParams<{ title?: string; uri?: string }>();
   const insets = useSafeAreaInsets();
-  const title = params.title ?? 'Contrato Aluguel.pdf';
+  const title = params.title ?? 'Documento';
+  const uri = params.uri;
+  const showAsImage = uri ? isImageUri(title) : false;
 
   const top = Platform.OS === 'ios' ? insets.top + 8 : 16;
   const bottom = Platform.OS === 'ios' ? insets.bottom + 24 : 24;
@@ -44,16 +53,30 @@ export default function DocumentDetailsScreen() {
         </View>
 
         {/* Document preview */}
-        <View style={styles.docPreview}>
-          <View style={styles.docPlaceholder}>
-            <View style={styles.docLine} />
-            <View style={[styles.docLine, { width: '60%' }]} />
-            <View style={[styles.docLine, { width: '80%' }]} />
-            <View style={styles.docLine} />
-            <View style={[styles.docLine, { width: '90%', marginTop: 24 }]} />
-            <View style={styles.docLine} />
-            <View style={[styles.docLine, { width: '70%' }]} />
-          </View>
+        <View style={[styles.docPreview, uri && showAsImage && styles.docPreviewImage]}>
+          {uri && showAsImage ? (
+            <Image
+              source={{ uri }}
+              style={styles.docImage}
+              resizeMode="contain"
+            />
+          ) : uri && !showAsImage ? (
+            <View style={styles.docPlaceholder}>
+              <FontAwesome name="file-pdf-o" size={64} color="#94a3b8" style={{ marginBottom: 16 }} />
+              <Text style={styles.pdfPlaceholderText}>Arquivo PDF</Text>
+              <Text style={styles.pdfPlaceholderSub}>{title}</Text>
+            </View>
+          ) : (
+            <View style={styles.docPlaceholder}>
+              <View style={styles.docLine} />
+              <View style={[styles.docLine, { width: '60%' }]} />
+              <View style={[styles.docLine, { width: '80%' }]} />
+              <View style={styles.docLine} />
+              <View style={[styles.docLine, { width: '90%', marginTop: 24 }]} />
+              <View style={styles.docLine} />
+              <View style={[styles.docLine, { width: '70%' }]} />
+            </View>
+          )}
         </View>
 
         {/* Smart actions */}
@@ -167,7 +190,31 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     padding: 32,
   },
-  docPlaceholder: {},
+  docPreviewImage: {
+    padding: 0,
+  },
+  docImage: {
+    width: '100%',
+    height: '100%',
+    minHeight: 280,
+  },
+  docPlaceholder: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 32,
+  },
+  pdfPlaceholderText: {
+    color: '#64748b',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  pdfPlaceholderSub: {
+    color: '#94a3b8',
+    fontSize: 12,
+    marginTop: 8,
+    textAlign: 'center',
+  },
   docLine: {
     height: 8,
     backgroundColor: '#e2e8f0',

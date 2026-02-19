@@ -1,23 +1,102 @@
-import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { useRef, useState } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, Platform, ActivityIndicator, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import * as ImagePicker from 'expo-image-picker';
 
 const MODES = ['OCR', 'ID Card', 'Documento', 'QR Code'];
 const ACTIVE_MODE_INDEX = 2;
 
+function navigateToDocument(router: ReturnType<typeof useRouter>, uri: string, title: string) {
+  router.replace({
+    pathname: '/document-details',
+    params: { uri, title },
+  });
+}
+
 export default function ScannerScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const [permission, requestPermission] = useCameraPermissions();
+  const cameraRef = useRef<CameraView>(null);
+  const [isCapturing, setIsCapturing] = useState(false);
+
   const top = Platform.OS === 'ios' ? insets.top + 8 : 24;
   const bottom = Platform.OS === 'ios' ? insets.bottom + 24 : 32;
 
+  const handleTakePicture = async () => {
+    if (!cameraRef.current || !permission?.granted || isCapturing) return;
+    try {
+      setIsCapturing(true);
+      const photo = await cameraRef.current.takePictureAsync({
+        quality: 0.9,
+        base64: false,
+        skipProcessing: false,
+      });
+      if (photo?.uri) {
+        navigateToDocument(router, photo.uri, 'Documento escaneado');
+      }
+    } catch (e) {
+      Alert.alert('Erro', 'Não foi possível capturar a foto. Tente novamente.');
+    } finally {
+      setIsCapturing(false);
+    }
+  };
+
+  const handleOpenGallery = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert(
+        'Permissão necessária',
+        'Permita o acesso à galeria para escolher uma imagem.'
+      );
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: false,
+      quality: 0.9,
+    });
+    if (!result.canceled && result.assets[0]?.uri) {
+      navigateToDocument(router, result.assets[0].uri, 'Documento da galeria');
+    }
+  };
+
+  if (!permission) {
+    return (
+      <View style={[styles.container, styles.centered]}>
+        <ActivityIndicator size="large" color="#3b82f6" />
+        <Text style={styles.permissionText}>Verificando permissões...</Text>
+      </View>
+    );
+  }
+
+  if (!permission.granted) {
+    return (
+      <View style={[styles.container, styles.centered]}>
+        <View style={styles.permissionBox}>
+          <FontAwesome name="camera" size={48} color="#3b82f6" style={{ marginBottom: 16 }} />
+          <Text style={styles.permissionTitle}>Acesso à câmera</Text>
+          <Text style={styles.permissionText}>
+            O iScanner precisa da câmera para escanear documentos.
+          </Text>
+          <TouchableOpacity style={styles.permissionBtn} onPress={requestPermission}>
+            <Text style={styles.permissionBtnText}>Permitir acesso</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
-      {/* Camera placeholder / overlay */}
-      <View style={styles.cameraPlaceholder}>
-        <View style={styles.overlay} />
-      </View>
+      <CameraView
+        ref={cameraRef}
+        style={StyleSheet.absoluteFill}
+      />
+      <View style={styles.overlay} />
 
       {/* Edge detection frame */}
       <View style={styles.frame} pointerEvents="none">
@@ -51,7 +130,6 @@ export default function ScannerScreen() {
         </View>
       </View>
 
-      {/* Spacer */}
       <View style={{ flex: 1 }} />
 
       {/* Bottom */}
@@ -70,17 +148,23 @@ export default function ScannerScreen() {
         <View style={styles.actionRow}>
           <TouchableOpacity
             style={styles.galleryBtn}
-            onPress={() => router.replace('/(tabs)/historico')}
+            onPress={handleOpenGallery}
+            disabled={isCapturing}
           >
             <FontAwesome name="image" size={22} color="rgba(255,255,255,0.9)" />
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.shutterBtn}
+            style={[styles.shutterBtn, isCapturing && styles.shutterBtnDisabled]}
             activeOpacity={0.9}
-            onPress={() => router.push({ pathname: '/document-details', params: { title: 'Documento escaneado' } })}
+            onPress={handleTakePicture}
+            disabled={isCapturing}
           >
-            <View style={styles.shutterInner} />
+            {isCapturing ? (
+              <ActivityIndicator size="small" color="#3b82f6" />
+            ) : (
+              <View style={styles.shutterInner} />
+            )}
           </TouchableOpacity>
 
           <View style={styles.pageCounter}>
@@ -101,13 +185,39 @@ export default function ScannerScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#000' },
-  cameraPlaceholder: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: '#1a1a1a',
-  },
+  centered: { justifyContent: 'center', alignItems: 'center' },
   overlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.35)',
+    backgroundColor: 'rgba(0,0,0,0.2)',
+    pointerEvents: 'none',
+  },
+  permissionBox: {
+    alignItems: 'center',
+    paddingHorizontal: 32,
+    maxWidth: 320,
+  },
+  permissionTitle: {
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: '700',
+    marginBottom: 8,
+  },
+  permissionText: {
+    color: 'rgba(255,255,255,0.8)',
+    fontSize: 14,
+    textAlign: 'center',
+    marginBottom: 24,
+  },
+  permissionBtn: {
+    backgroundColor: '#3b82f6',
+    paddingHorizontal: 24,
+    paddingVertical: 14,
+    borderRadius: 12,
+  },
+  permissionBtnText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
   },
   frame: {
     ...StyleSheet.absoluteFillObject,
@@ -256,6 +366,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  shutterBtnDisabled: { opacity: 0.7 },
   shutterInner: {
     width: 64,
     height: 64,
