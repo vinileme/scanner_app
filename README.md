@@ -1,0 +1,2 @@
+# scanner_app
+APLICATIVO DE SCANNER 100% GRATUITO!
